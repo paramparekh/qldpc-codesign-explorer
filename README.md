@@ -10,7 +10,7 @@ The complete Configure → Inject → Observe → Decode → Results workflow is
 backend/   FastAPI service and Python tests
 frontend/  React + TypeScript application and component tests
 docs/      Design decisions and implementation notes
-assets/    Existing project diagrams
+report/    LaTeX report, referenced figures, and evaluation evidence
 notes/     qLDPC learning notes
 study/     Future reproducible notebooks
 ```
