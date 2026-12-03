@@ -1,0 +1,24 @@
+{
+  "date": "2026-12-03",
+  "scope": "Local working tree, including the existing ResultsWorkspace.tsx change that limits displayed saved failures to two per decoder.",
+  "backend": {"command": "./.venv/Scripts/python -m pytest (from backend)", "passed": 50, "duration_seconds": 28.69},
+  "dependencies": {"command": "./.venv/Scripts/python -m pip check (from backend)", "exit_code": 0},
+  "frontend": {"command": "npm test (from frontend)", "passed": 15, "files_passed": 3},
+  "production_build": {"command": "npm run build (from frontend)", "exit_code": 0},
+  "typescript": {"command": "npm run check (from frontend)", "exit_code": 0},
+  "browser": {
+    "command": "$env:PLAYWRIGHT_CHANNEL = 'chrome'; npm run test:e2e (from frontend)",
+    "passed": 6,
+    "duration_seconds": 27.2,
+    "new_scenarios": ["Tab/Enter manual workflow", "invalid probability list prevention and corrected submission", "390px layouts across stages and stale outcome invalidation after editing"],
+    "notes": "Final run passed after correcting two assumptions in the new test: two matching Back buttons required a specific locator, and Continue is hidden while editing rather than disabled. The edit scenario asserts zero observed errors, zero syndrome signals, and zero correction weight after clearing the error. Windows asyncio logged connection resets from browser requests; assertions passed."
+  },
+  "prior_scientific_experiment": {
+    "source": "paired-experiment.json",
+    "rerun": false,
+    "backend_sha256_mismatches": 0,
+    "note": "All recorded backend source hashes match the current files. The November 27 experiment and its identical repeat remain historical evidence, not new independent data."
+  },
+  "heuristic_review": "heuristic-review.md",
+  "interpretation": "Software verification and AI-assisted inspection only. No human participants, independent expert panel, learning results, or accessibility conformance claim."
+}

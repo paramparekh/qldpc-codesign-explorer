@@ -91,6 +91,10 @@ settings, backend persistence, and GitHub auto-deploys. Both the frontend and AP
 are hosted on Vercel. Deployed experiments save batches to private Vercel Blob;
 keep the page open to run trials, or reopen a saved run to resume it later.
 
-## Current boundary
+## Evaluation evidence
+
+The [report source](report/qldpc_codesign_explorer_report.tex) and [rendered report](output/pdf/qldpc_codesign_explorer_report.pdf) include the paired decoder experiment and a review of all ten Nielsen heuristics in Section 4. The [heuristic inspection and evaluation coverage](report/evaluation/heuristic-review.md) distinguish verified behavior, open usability recommendations, and remaining participant, accessibility, deployment, and performance evaluations. [December 3 verification](report/evaluation/software-checks-2026-12-03.json) records 50 backend tests, 15 frontend tests, six Chrome browser scenarios, and build checks. Historical experiment outputs remain under `report/evaluation/`.
+
+## Scientific boundary
 
 The product is qLDPC-only. Configure provides the HGP repetition-3 `[[13,1,3]]` code. Inject produces a repeatable Pauli-error vector. Observe calculates the syndrome with exact binary arithmetic. Both decoders distinguish stabilizer-equivalent success from logical failure using the same GF(2) verifier. Exact search minimizes X/Z component weights independently; BP+OSD does not guarantee minimum weight. Neither is claimed to be a maximum-likelihood decoder for correlated X/Z components under depolarizing noise. Batch experiments estimate logical-error rates with Wilson confidence intervals. These small-code comparisons do not constitute a threshold study or demonstrate hardware feasibility. Syndrome measurements are perfect; circuit-level noise and larger code families remain future work.

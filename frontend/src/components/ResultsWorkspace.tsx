@@ -716,6 +716,10 @@ function ExperimentResults({ experiment }: { experiment: Experiment }) {
   );
   const completed = result.total_trials_completed;
   const series = [result, ...(result.comparison ? [result.comparison] : [])];
+  const reviewSeries = series.map((entry) => ({
+    ...entry,
+    saved_failures: entry.saved_failures.slice(0, 2),
+  }));
   const confidence = formatPercent(experiment.config.confidence_level);
 
   return (
@@ -988,14 +992,15 @@ function ExperimentResults({ experiment }: { experiment: Experiment }) {
             <h2 id="failure-review-heading">Reproduce a logical failure</h2>
           </div>
           <span className="status-badge">
-            {series.reduce((count, entry) => count + entry.saved_failures.length, 0)} saved
+            {reviewSeries.reduce((count, entry) => count + entry.saved_failures.length, 0)} shown
           </span>
         </div>
         <p className="section-intro">
           Open a saved trial to inspect its error, correction, residual, and
-          exact seed, or trace it through Observe and Decode.
+          exact seed, or trace it through Observe and Decode. Up to two failures
+          are shown per decoder.
         </p>
-        {series.map((entry) => (
+        {reviewSeries.map((entry) => (
           <div key={entry.decoder_id}>
             <h3>{entry.decoder_name}</h3>
             {entry.saved_failures.length ? (

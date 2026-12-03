@@ -1,5 +1,102 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page, type Locator } from "@playwright/test";
 import { readFile } from "node:fs/promises";
+
+// Exercise actual tab order instead of programmatically focusing controls.
+async function keyboardActivate(page: Page, target: Locator) {
+  await expect(target).toBeVisible();
+  for (let tabs = 0; tabs < 100; tabs++) {
+    if (await target.evaluate((element) => element === document.activeElement)) {
+      await page.keyboard.press("Enter");
+      return;
+    }
+    await page.keyboard.press("Tab");
+  }
+  throw new Error("Control could not be reached with Tab within 100 steps");
+}
+
+test("keyboard navigation completes the manual workflow without pointer input", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("heading", { name: "Selected code" }).waitFor();
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("link", { name: "Skip to main content" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await keyboardActivate(page, page.getByRole("button", { name: "Save setup", exact: true }));
+  await keyboardActivate(page, page.getByRole("button", { name: "Continue to error selection" }));
+  await keyboardActivate(page, page.getByRole("button", { name: "Qubit 1, currently I; apply X", exact: true }));
+  await expect(page.getByRole("button", { name: "Qubit 1, currently X; apply X", exact: true })).toBeVisible();
+  await keyboardActivate(page, page.getByRole("button", { name: "Save error selection", exact: true }));
+  await keyboardActivate(page, page.getByRole("button", { name: "Continue to Observe" }));
+  await page.getByRole("heading", { name: "Observation summary" }).waitFor();
+  await keyboardActivate(page, page.getByRole("button", { name: "Trace Z1 on qubits" }));
+  await expect(page.getByLabel("Qubit 1: X", { exact: true })).toHaveClass(/qubit-in-check/);
+  await keyboardActivate(page, page.getByRole("button", { name: "Continue to Decode" }));
+  await expect(page.getByRole("heading", { name: "Logical information preserved" })).toBeVisible();
+  await keyboardActivate(page, page.getByRole("button", { name: "Continue to Results" }));
+  await expect(page.getByRole("heading", { name: "Compare several error probabilities" })).toBeVisible();
+});
+
+test("invalid batch settings prevent submission and recover after correction", async ({ page }) => {
+  await reachObserve(page);
+  await page.getByRole("button", { name: "Continue to Decode" }).click();
+  await page.getByRole("button", { name: "Continue to Results" }).click();
+  const probabilities = page.getByRole("textbox", { name: "Physical error probabilities" });
+  const start = page.getByRole("button", { name: "Start batch experiment" });
+  let submissions = 0;
+  page.on("request", request => {
+    if (request.method() === "POST" && new URL(request.url()).pathname === "/api/experiments") submissions++;
+  });
+  for (const invalid of ["", "abc", "-0.1", "0.6", "0.1, 0.1", "0.2, 0.1", Array.from({ length: 26 }, (_, i) => i / 100).join(",")]) {
+    await probabilities.fill(invalid);
+    await expect(start).toBeDisabled();
+    await expect(page.getByText("Check probabilities and trial count", { exact: true })).toBeVisible();
+  }
+  expect(submissions).toBe(0);
+  await probabilities.fill("0");
+  await page.getByRole("spinbutton", { name: "Trials per probability" }).fill("1");
+  await start.click();
+  await expect(page.getByText("Run complete", { exact: true })).toBeVisible();
+  expect(submissions).toBe(1);
+});
+
+test("all workflow stages fit a narrow viewport and editing removes stale outcomes", async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const checkWidth = async (stage: string) => {
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), stage).toBe(true);
+    await page.screenshot({ path: testInfo.outputPath(`${stage}-mobile.png`), fullPage: true });
+  };
+  await page.goto("/");
+  await page.getByRole("heading", { name: "Selected code" }).waitFor();
+  await checkWidth("configure");
+  await page.getByRole("button", { name: "Save setup", exact: true }).click();
+  await page.getByRole("button", { name: "Continue to error selection" }).click();
+  await page.getByRole("button", { name: "Qubit 1, currently I; apply X", exact: true }).click();
+  await checkWidth("inject");
+  await page.getByRole("button", { name: "Save error selection", exact: true }).click();
+  await page.getByRole("button", { name: "Continue to Observe" }).click();
+  await page.getByRole("heading", { name: "Observation summary" }).waitFor();
+  await checkWidth("observe");
+  await page.getByRole("button", { name: "Continue to Decode" }).click();
+  await expect(page.getByRole("heading", { name: "Logical information preserved" })).toBeVisible();
+  await checkWidth("decode");
+  await page.getByRole("button", { name: "Continue to Results" }).click();
+  await checkWidth("results-setup");
+  await page.getByRole("button", { name: "Back to Decode" }).click();
+  await page.getByRole("button", { name: "Back to Observe" }).click();
+  await page.getByRole("button", { name: "Back to error selection" }).first().click();
+  await page.getByRole("button", { name: "Change errors", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Continue to Observe" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Clear all", exact: true }).click();
+  await page.getByRole("button", { name: "Save with no errors", exact: true }).click();
+  await page.getByRole("button", { name: "Continue to Observe" }).click();
+  await page.getByRole("heading", { name: "Observation summary" }).waitFor();
+  await expect(page.getByLabel("Qubit 1: I", { exact: true })).toBeVisible();
+  const summary = page.getByRole("region", { name: "Observation summary" });
+  await expect(summary.getByText("Errors", { exact: true }).locator("..").locator("strong")).toHaveText("0");
+  await expect(summary.getByText("Total signals", { exact: true }).locator("..").locator("strong")).toHaveText("0");
+  await page.getByRole("button", { name: "Continue to Decode" }).click();
+  await expect(page.getByRole("heading", { name: "Logical information preserved" })).toBeVisible();
+  await expect(page.getByText("Correction weight", { exact: true }).locator("..").locator("strong")).toHaveText("0");
+});
 
 async function reachObserve(page: Page, errors: number[] = []) {
   await page.goto("/");
