@@ -1,5 +1,7 @@
 # qLDPC CoDesign Explorer
 
+[Open the deployed prototype](https://qldpc-codesign-explorer.vercel.app)
+
 qLDPC CoDesign Explorer is an interactive prototype for learning how a quantum error-correcting code detects errors and how different decoders correct them. It guides the learner through five stages: **Configure → Inject → Observe → Decode → Results**.
 
 In Configure, the learner reviews the available code and sets an error probability. In Inject, they choose an error pattern or generate one with a seed. Observe shows which checks detect that error. Decode shows the proposed correction and whether the logical information is preserved. Results compares two decoders on the same sampled errors and lets the learner reopen interesting cases.
