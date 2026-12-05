@@ -1315,6 +1315,11 @@ summary:focus-visible {
   line-height: 1.45;
 }
 
+.batch-field .inline-error {
+  margin: 0;
+  color: #724a1d;
+}
+
 .batch-run-summary {
   grid-column: 1 / -1;
   display: grid;

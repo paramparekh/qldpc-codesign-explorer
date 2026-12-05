@@ -193,7 +193,7 @@ function ExperimentSetup({ code }: { code: CodeDetail }) {
         <label className="batch-field batch-probabilities">
           <span>Physical error probabilities</span>
           <input
-            aria-describedby="probability-help probability-error"
+            aria-describedby={validation.probabilityError ? "probability-help probability-error" : "probability-help"}
             aria-invalid={Boolean(validation.probabilityError)}
             disabled={submitting}
             onChange={(event) => setProbabilityText(event.target.value)}
@@ -204,13 +204,17 @@ function ExperimentSetup({ code }: { code: CodeDetail }) {
           <small id="probability-help">
             Enter increasing values from 0 to 0.5, separated by commas.
           </small>
-          <small id="probability-error" className="inline-error" aria-live="polite">{validation.probabilityError}</small>
+          {validation.probabilityError && (
+            <small id="probability-error" className="inline-error" aria-live="polite">
+              {validation.probabilityError}
+            </small>
+          )}
         </label>
 
         <label className="batch-field">
           <span>Trials per probability</span>
           <input
-            aria-describedby="trials-error"
+            aria-describedby={validation.trialsError ? "trials-help trials-error" : "trials-help"}
             aria-invalid={Boolean(validation.trialsError)}
             max={100000}
             disabled={submitting}
@@ -220,14 +224,18 @@ function ExperimentSetup({ code }: { code: CodeDetail }) {
             type="number"
             value={Number.isNaN(trials) ? "" : trials}
           />
-          <small>More trials reduce uncertainty but take longer.</small>
-          <small id="trials-error" className="inline-error" aria-live="polite">{validation.trialsError}</small>
+          <small id="trials-help">More trials reduce uncertainty but take longer.</small>
+          {validation.trialsError && (
+            <small id="trials-error" className="inline-error" aria-live="polite">
+              {validation.trialsError}
+            </small>
+          )}
         </label>
 
         <label className="batch-field">
           <span>Random seed</span>
           <input
-            aria-describedby="seed-error"
+            aria-describedby={validation.seedError ? "seed-help seed-error" : "seed-help"}
             aria-invalid={Boolean(validation.seedError)}
             min={0}
             disabled={submitting}
@@ -236,8 +244,12 @@ function ExperimentSetup({ code }: { code: CodeDetail }) {
             type="number"
             value={Number.isNaN(seed) ? "" : seed}
           />
-          <small>Use the same seed and settings to repeat this run.</small>
-          <small id="seed-error" className="inline-error" aria-live="polite">{validation.seedError}</small>
+          <small id="seed-help">Use the same seed and settings to repeat this run.</small>
+          {validation.seedError && (
+            <small id="seed-error" className="inline-error" aria-live="polite">
+              {validation.seedError}
+            </small>
+          )}
         </label>
 
         <div className="batch-run-summary" aria-live="polite">
