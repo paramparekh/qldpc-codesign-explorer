@@ -21,6 +21,7 @@ export type InjectionPhase = "draft" | "confirmed";
 export type StoredInjection = InjectionResult & { phase: InjectionPhase };
 
 export type ConfigurationState = {
+  previousSetup?: ConfigurationState | null;
   codeId: string | null;
   code: CodeDetail | null;
   errorModel: ErrorModel;
@@ -40,6 +41,7 @@ type ConfigurationAction =
   | { type: "set-error-model"; errorModel: ErrorModel }
   | { type: "set-error-probability"; value: number }
   | { type: "set-seed"; value: number }
+  | { type: "restore-setup" }
   | { type: "confirm" }
   | { type: "edit" }
   | { type: "open-configure" }
@@ -83,6 +85,7 @@ function updateConfiguration(
   return {
     ...state,
     ...changes,
+    previousSetup: state.previousSetup ?? (state.phase === "confirmed" ? { ...state, previousSetup: null } : null),
     phase: "editing",
     activeStage: "configure",
     injection: null,
@@ -110,11 +113,14 @@ function reducer(
       return updateConfiguration(state, { errorProbability: action.value });
     case "set-seed":
       return updateConfiguration(state, { seed: action.value });
+    case "restore-setup":
+      return state.previousSetup ? { ...state.previousSetup, previousSetup: null, activeStage: "configure" } : state;
     case "confirm":
-      return state.codeId ? { ...state, phase: "confirmed" } : state;
+      return state.codeId ? { ...state, phase: "confirmed", previousSetup: null } : state;
     case "edit":
       return {
         ...state,
+        previousSetup: state.previousSetup ?? { ...state, previousSetup: null },
         phase: "editing",
         activeStage: "configure",
         injection: null,

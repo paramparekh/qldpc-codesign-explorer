@@ -37,6 +37,10 @@ export function ConfigurationSummary({ code }: { code: CodeDetail }) {
         <div><dt>Code checks</dt><dd>{code.validation.length}/{code.validation.length} passed</dd></div>
       </dl>
 
+      {state.previousSetup && !isConfirmed && (
+        <button type="button" className="secondary-action" onClick={() => dispatch({ type: "restore-setup" })}>Undo setup changes</button>
+      )}
+
       {!isValid && (
         <p className="inline-error" role="alert">
           Use a probability from 0 to 0.5 and a non-negative whole-number seed.

@@ -55,6 +55,7 @@ export function CodeEvidence({ code }: { code: CodeDetail }) {
         <div className="subheading-row">
           <div>
             <h3>Code checks</h3>
+            <p>CSS means Calderbank-Shor-Steane: separate check groups detect the X and Z parts of errors. CSS orthogonality means the two check groups are compatible.</p>
             <p>These results are calculated from the code matrices.</p>
           </div>
           <span className="evidence-count">{code.validation.length}/{code.validation.length} passed</span>

@@ -565,6 +565,7 @@ describe("Configure stage", () => {
     expect(
       screen.getByText("The code detected the errors"),
     ).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Show all x-type checks" }));
     await user.click(
       screen.getByRole("button", { name: "Trace X1 on qubits" }),
     );
@@ -741,6 +742,7 @@ describe("Configure stage", () => {
         name: /logical-error rate by physical error probability/i,
       }),
     ).toBeInTheDocument();
+    await user.click(screen.getByText("Show result values"));
     expect(
       screen.getByRole("region", { name: "Batch experiment values" }),
     ).toHaveTextContent("15%");

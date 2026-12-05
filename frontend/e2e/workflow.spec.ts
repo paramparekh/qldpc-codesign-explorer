@@ -45,13 +45,33 @@ test("invalid batch settings prevent submission and recover after correction", a
   page.on("request", request => {
     if (request.method() === "POST" && new URL(request.url()).pathname === "/api/experiments") submissions++;
   });
-  for (const invalid of ["", "abc", "-0.1", "0.6", "0.1, 0.1", "0.2, 0.1", Array.from({ length: 26 }, (_, i) => i / 100).join(",")]) {
+  for (const [invalid, message] of [
+    ["", "Enter at least one physical error probability."],
+    ["abc", "Enter probabilities as numbers separated by commas."],
+    ["-0.1", "Each probability must be between 0 and 0.5."],
+    ["0.6", "Each probability must be between 0 and 0.5."],
+    ["0.1, 0.1", "Enter unique probabilities in increasing order."],
+    ["0.2, 0.1", "Enter unique probabilities in increasing order."],
+    [Array.from({ length: 26 }, (_, i) => i / 100).join(","), "Use no more than 25 probability points in one run."],
+    ["0.1,,0.2", "Enter a number between each comma; remove any extra commas."]
+  ]) {
     await probabilities.fill(invalid);
     await expect(start).toBeDisabled();
-    await expect(page.getByText("Check probabilities and trial count", { exact: true })).toBeVisible();
+    await expect(probabilities).toHaveAttribute("aria-invalid", "true");
+    await expect(page.locator("#probability-error")).toHaveText(message);
+    await expect(page.getByText("Correct the marked fields to continue", { exact: true })).toBeVisible();
   }
   expect(submissions).toBe(0);
   await probabilities.fill("0");
+  const seed = page.getByRole("spinbutton", { name: "Random seed" });
+  await seed.fill("");
+  await expect(start).toBeDisabled();
+  await expect(page.locator("#seed-error")).toContainText("non-negative whole-number seed");
+  await seed.fill("42");
+  const trials = page.getByRole("spinbutton", { name: "Trials per probability" });
+  await trials.fill("0");
+  await expect(start).toBeDisabled();
+  await expect(page.locator("#trials-error")).toContainText("1 to 100,000");
   await page.getByRole("spinbutton", { name: "Trials per probability" }).fill("1");
   await start.click();
   await expect(page.getByText("Run complete", { exact: true })).toBeVisible();
@@ -166,6 +186,7 @@ test("real workflow compares decoders, downloads reproducible results, and reope
   await expect(
     page.getByRole("heading", { name: "Where decoder outcomes differ" }),
   ).toBeVisible({ timeout: 30_000 });
+  await page.getByText("Show result values", { exact: true }).click();
   await expect(
     page
       .getByRole("region", { name: "Batch experiment values" })
@@ -270,4 +291,73 @@ test("reports a lost polling connection and exports a cancelled comparison", asy
   expect(result.cancelled).toBe(true);
   expect(result.total_trials_completed).toBeLessThan(100000);
   expect(result.comparison.total_trials_completed).toBe(result.total_trials_completed);
+});
+
+
+test("learner help, example presets, undo, and compact checks work together", async ({ page }, testInfo) => {
+  await page.goto("/");
+  await page.getByRole("heading", { name: "Selected code" }).waitFor();
+  await page.screenshot({ path: testInfo.outputPath("configure-improved-desktop.png") });
+  await page.getByText("Help: terms and guided examples", { exact: true }).click();
+  await page.getByRole("searchbox", { name: "Search terms" }).fill("Wilson");
+  await expect(page.locator(".term-count")).toContainText("1 terms found");
+  await expect(page.locator(".learning-glossary")).toContainText("Zero observed failures");
+  await page.getByRole("searchbox", { name: "Search terms" }).fill("no-match-word");
+  await expect(page.locator(".term-count")).toContainText("0 terms found");
+  await page.getByText("Help: terms and guided examples", { exact: true }).click();
+  await page.getByRole("button", { name: "Save setup", exact: true }).click();
+  await page.getByRole("button", { name: "Continue to error selection" }).click();
+  for (const [preset, outcome] of [["Single error", "Logical information preserved"], ["Stabilizer success", "Logical information preserved"], ["Logical failure", "Logical decoding failure"]]) {
+    await page.getByRole("button", { name: preset, exact: true }).click();
+    await page.getByRole("button", { name: "Clear all", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Qubit 1, currently I; apply X", exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Undo error edit" }).click();
+    await expect(page.getByRole("button", { name: "Qubit 1, currently X; apply X", exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Save error selection", exact: true }).click();
+    await page.getByRole("button", { name: "Continue to Observe" }).click();
+    await page.getByRole("heading", { name: "Observation summary" }).waitFor();
+    const summary = page.getByRole("region", { name: "Observation summary" });
+    expect(await summary.evaluate(el => Boolean(el.compareDocumentPosition(document.querySelector(".check-groups")!) & Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
+    await expect(page.getByRole("button", { name: "Trace X1 on qubits" })).toHaveCount(0);
+    await page.getByRole("button", { name: "Show all x-type checks" }).click();
+    await page.getByRole("button", { name: "Trace X1 on qubits" }).click();
+    await expect(page.getByLabel("Qubit 1: X", { exact: true })).toHaveClass(/qubit-in-check/);
+    await page.getByRole("button", { name: "Hide quiet x-type checks" }).click();
+    if (preset === "Single error") {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.screenshot({ path: testInfo.outputPath("observe-improved-mobile.png"), fullPage: true });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+      await page.setViewportSize({ width: 1440, height: 1000 });
+    }
+    await page.getByRole("button", { name: "Continue to Decode" }).click();
+    await expect(page.getByRole("heading", { name: outcome, exact: true })).toBeVisible();
+    if (preset === "Stabilizer success") await expect(page.getByText("Stabilizer \u2014 logical state preserved", { exact: true })).toBeVisible();
+    if (preset === "Logical failure") await expect(page.getByText("Residual signals", { exact: true }).locator("..")).toContainText("0");
+    await page.getByRole("button", { name: "Back to Observe" }).click();
+    await page.getByRole("button", { name: "Back to error selection" }).first().click();
+    await page.getByRole("button", { name: "Change errors", exact: true }).click();
+  }
+});
+
+test("undo setup restores saved error and new setup clears stale results", async ({ page }) => {
+  await reachObserve(page, [1, 2]);
+  await page.getByRole("button", { name: "Back to error selection" }).first().click();
+  await page.getByRole("button", { name: "Back to setup" }).click();
+  await page.getByRole("button", { name: "Change setup", exact: true }).click();
+  await page.getByRole("radio", { name: /Generate errors from a seed/ }).check();
+  await page.getByRole("button", { name: "Undo setup changes" }).click();
+  await expect(page.getByRole("radio", { name: /Choose errors by hand/ })).toBeChecked();
+  await page.getByRole("button", { name: "Continue to error selection" }).click();
+  await page.getByRole("button", { name: "Continue to Observe" }).click();
+  await page.getByRole("button", { name: "Continue to Decode" }).click();
+  await expect(page.getByRole("heading", { name: "Logical decoding failure" })).toBeVisible();
+  await page.getByRole("button", { name: "Back to Observe" }).click();
+  await page.getByRole("button", { name: "Back to error selection" }).first().click();
+  await page.getByRole("button", { name: "Back to setup" }).click();
+  await page.getByRole("button", { name: "Change setup", exact: true }).click();
+  await page.getByRole("button", { name: "Save setup", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Undo setup changes" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Continue to error selection" }).click();
+  await expect(page.getByRole("button", { name: "Save with no errors" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Continue to Observe" })).toHaveCount(0);
 });

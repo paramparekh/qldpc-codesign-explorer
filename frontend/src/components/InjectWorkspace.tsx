@@ -27,8 +27,26 @@ function ManualInjection({ code }: { code: CodeDetail }) {
   const confirmed = state.injection?.phase === "confirmed";
   const weight = paulis.filter((pauli) => pauli !== "I").length;
 
+  const [history, setHistory] = useState<Pauli[][]>([]);
+  const changePattern = (next: Pauli[]) => {
+    setHistory((previous) => [...previous.slice(-49), [...paulis]]);
+    setPaulis(next);
+    setRequestState({ phase: "idle" });
+  };
+  const undo = () => {
+    const previous = history.at(-1);
+    if (previous) {
+      setPaulis(previous);
+      setHistory((items) => items.slice(0, -1));
+      setRequestState({ phase: "idle" });
+    }
+  };
+  const example = (qubits: number[]) => {
+    changePattern(paulis.map((_, index) => qubits.includes(index + 1) ? "X" : "I"));
+    dispatch({ type: "select-decoder", decoderId: "exact-css-min-weight-v1" });
+  };
   const setQubit = (index: number) => {
-    setPaulis((current) => current.map((pauli, position) => (position === index ? activeTool : pauli)));
+    changePattern(paulis.map((pauli, position) => (position === index ? activeTool : pauli)));
     setRequestState({ phase: "idle" });
   };
 
@@ -69,6 +87,18 @@ function ManualInjection({ code }: { code: CodeDetail }) {
           Choose an error type, then select the qubits that should receive it. Choose Erase to remove an error.
         </p>
 
+        {!confirmed && (
+          <div className="learning-examples">
+            <h3>Try an example</h3>
+            <p>These replace the current pattern and select the exact decoder. Undo restores the previous pattern.</p>
+            <div className="learning-actions">
+              <button type="button" className="secondary-action" onClick={() => example([1])}>Single error</button>
+              <button type="button" className="secondary-action" onClick={() => example([1, 4])}>Stabilizer success</button>
+              <button type="button" className="secondary-action" onClick={() => example([1, 2])}>Logical failure</button>
+              <button type="button" className="secondary-action" disabled={!history.length} onClick={undo}>Undo error edit</button>
+            </div>
+          </div>
+        )}
         <fieldset className="pauli-tools" disabled={confirmed}>
           <legend>Error type</legend>
           <div className="pauli-tool-grid">
@@ -97,7 +127,7 @@ function ManualInjection({ code }: { code: CodeDetail }) {
             <button
               className="text-action"
               disabled={weight === 0}
-              onClick={() => setPaulis(paulis.map(() => "I"))}
+              onClick={() => changePattern(paulis.map(() => "I"))}
               type="button"
             >
               Clear all

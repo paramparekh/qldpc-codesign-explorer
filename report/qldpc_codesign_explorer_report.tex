@@ -8,6 +8,7 @@
 \usepackage{lmodern}
 \usepackage{microtype}
 \usepackage{graphicx}
+\usepackage{float}
 \usepackage{booktabs,tabularx,array}
 \usepackage[hidelinks]{hyperref}
 \clubpenalty=10000
@@ -22,7 +23,7 @@
 \begin{document}
 \maketitle
 \begin{abstract}
-Quantum error correction protects quantum information by encoding logical qubits across multiple physical qubits. Understanding this process requires connecting physical errors, measurement outcomes, and decoder corrections. For students, these connections can be difficult to follow through equations and numerical results alone. This project presents qLDPC CoDesign Explorer, an interactive learning tool for quantum low-density parity-check codes. Its five stages, Configure, Inject, Observe, Decode, and Results, let students follow an error from setup to outcome. The interface connects checks to qubits and distinguishes a cleared syndrome from successful correction. The system uses a $[[13,1,3]]$ hypergraph-product code and compares exact minimum-weight CSS decoding with belief propagation and ordered statistics decoding. Evaluation included 5,000 shared error samples across five physical error probabilities, 50 backend tests, 15 frontend tests, and six browser workflow tests. The evaluation supports the tested system behavior and reproducibility. An AI-assisted inspection using Nielsen's ten usability heuristics identified gaps in terminology help, input feedback, and information density. Its effect on student understanding remains to be evaluated through a user study.
+Quantum error correction protects quantum information by encoding logical qubits across multiple physical qubits. Understanding this process requires connecting physical errors, measurement outcomes, and decoder corrections. For students, these connections can be difficult to follow through equations and numerical results alone. This project presents qLDPC CoDesign Explorer, an interactive learning tool for quantum low-density parity-check codes. Its five stages, Configure, Inject, Observe, Decode, and Results, let students follow an error from setup to outcome. The interface connects checks to qubits and distinguishes a cleared syndrome from successful correction. The system uses a $[[13,1,3]]$ hypergraph-product code and compares exact minimum-weight CSS decoding with belief propagation and ordered statistics decoding. Evaluation included 5,000 shared error samples across five physical error probabilities, 50 backend tests, 15 frontend tests, and eight browser workflow tests. An evaluation using Nielsen's ten usability heuristics led to clearer help, input feedback, and shorter views. These changes were checked in browser tests. Its effect on student understanding remains to be evaluated through a user study.
 \end{abstract}
 
 \section{Introduction and Motivation}
@@ -62,47 +63,53 @@ Roffe et al.\ study belief propagation combined with ordered statistics decoding
 \subsection{Interactive Learning and Interface Design}
 The QuVis project provides a relevant example of interactive quantum education. Kohnle et al.\ describe simulations of two-level quantum systems that were refined through student observation and classroom use, and report evidence supporting their educational value~\cite{kohnle2015}. Their work motivates using interaction to investigate quantum concepts. The present project applies this approach to tracing an error through syndrome detection and decoding, where a student can change an input and examine how the outcome changes.
 
-Nielsen's usability heuristics emphasize visible system status, consistency, error prevention, and recognition rather than recall~\cite{nielsen1994}. In the Explorer, named stages communicate progress, saved error patterns maintain context, and check labels identify the qubits involved. Requiring inputs to be saved before dependent actions helps keep the displayed results tied to the intended configuration.
-
-Together, these sources inform the project's approach: use established error-correction methods within an interface that exposes the relationships needed to explain an outcome. Its proposed educational value lies in connecting those relationships and making examples repeatable. Evaluation must distinguish the correctness of the simulation from the learner's ability to understand it.
+Nielsen's usability heuristics emphasize visible system status, consistency, error prevention, and recognition rather than recall~\cite{nielsen1994}. In the Explorer, named stages communicate progress, saved error patterns maintain context, and check labels identify the qubits involved. Together, these sources inform the project's approach: use established error-correction methods within an interface that exposes the relationships needed to explain an outcome. Its proposed educational value lies in connecting those relationships and making examples repeatable.
 
 \section{System Design and Implementation}
 \subsection{Design Goals}
-The system is designed around a simple activity: introduce an error, follow what happens, and explain the result. The interface keeps the same experiment available as the learner moves between stages. This avoids having to enter the error again or remember which settings produced a result. The five-stage overview remains visible, while the main workspace presents the current task.
+The system is designed around a simple activity: introduce an error, follow what happens, and explain the result. The same experiment stays available as students move between stages. They do not have to enter the error again or remember which settings produced a result. The five-stage overview remains visible, while the main area shows the current task.
 
-Three design choices support this activity. First, the system connects each result to its input. A syndrome check can be traced to the qubits it examines, and a correction can be compared with the original error. Second, actions that depend on earlier inputs become available after those inputs are saved. Third, the interface explains outcomes with text as well as color. Labels such as ``Current,'' ``Later,'' and ``Logical information preserved'' communicate meaning without requiring the learner to interpret colors alone. These choices are intended to support understanding and prevent avoidable mistakes.
+Students can trace a check to the qubits it measures and compare a correction with the original error. They save an input before moving to a step that depends on it. Results use words as well as colors, so labels such as ``Current,'' ``Later,'' and ``Logical information preserved'' remain clear.
 
-\subsection{Setting Up and Inspecting an Error}
-Configure loads the HGP repetition-3 code and shows its parameters and validation results. The backend constructs the code from two length-three repetition codes and checks that the resulting matrices are compatible. It also verifies that the code has 13 physical qubits, one logical qubit, and distance three. The learner can inspect these details before saving the setup.
+\subsection{Five-Stage Workflow}
+The workflow has five stages: Configure, Inject, Observe, Decode, and Results. Each stage answers a different question about the same experiment.
 
-Inject offers two ways to create an error. In manual mode, the learner selects qubits and assigns $X$, $Y$, or $Z$. This mode is useful for small examples because the input is under direct control. In seeded mode, the system generates a random error pattern from a probability and a seed. Reusing the same settings and seed reproduces the pattern. Qubit numbers and error labels remain visible so that the learner can refer to a specific error in later stages.
+\subsubsection*{Configure}
+Configure shows the selected code, its parameters, and the checks used to validate it. This code has 13 physical qubits and protects one logical qubit. Students review the setup before saving it.
 
-Observe calculates the syndrome and shows the result of each check. Selecting a check highlights its supporting qubits and shows which error components contribute to the result. The calculation is a parity check: an odd number of relevant error components gives a result of one, while an even number gives zero. A result of zero therefore does not always mean that no errors occurred among those qubits.
+\subsubsection*{Inject}
+Students can place $X$, $Y$, or $Z$ errors on chosen qubits. They can also generate an error from a probability and seed; the same settings give the same pattern again. Three example buttons load a single error, stabilizer success, or logical failure. Manual edits can be undone, including Clear all.
+
+\subsubsection*{Observe}
+Observe shows which checks respond to the saved error. The summary comes first, followed by checks with signals. Students can show quiet checks for more detail. Selecting a check highlights the qubits it measures. A check gives 1 when it finds an odd number of relevant error parts and 0 when the number is even.
 
 \begin{figure}[htbp]
     \centering
     \includegraphics[width=\linewidth]{figures/observe-check-support.png}
-    \caption{Tracing a check in Observe. The selected check contains Q1, Q2, and Q10, shown by outlines and ``In check'' labels. Q1 has an $X$ error. The learner can connect the check result to a specific error without reconstructing the check from a matrix.}
+    \caption{Tracing a check in Observe. The selected check measures Q1, Q2, and Q10. Q1 has an $X$ error, so the check gives a signal.}
     \label{fig:check-detail}
 \end{figure}
 
-Figure~\ref{fig:check-detail} shows this connection for an $X$ error on Q1. The selected $Z$-type check examines Q1, Q2, and Q10. Only Q1 contributes an $X$ component, so the check responds. If two of its qubits carried $X$ components, their contributions would cancel in this check. Other checks could still detect the error. This gives the learner a small example to predict and then verify.
+In Figure~\ref{fig:check-detail}, only Q1 has a relevant error, so the selected check gives 1. Two relevant errors would make this check give 0, though other checks might still detect them.
 
-\subsection{Applying and Explaining a Correction}
-Decode uses the saved error to calculate the syndrome and applies the selected decoder. The exact CSS decoder searches for a correction with the smallest number of affected qubits for each error component separately. Equal-weight choices are resolved in a fixed order, so the result is repeatable. BP+OSD offers a second decoding method. Both decoders use the same logical verification procedure.
+\subsubsection*{Decode}
+Decode uses the check results, called the syndrome, to choose a correction. Students can use the exact CSS decoder or BP+OSD. The exact decoder picks a correction affecting the fewest qubits and uses a fixed rule to break ties. Neither decoder is given the original error when choosing its correction.
 
-After applying the correction, the system examines the remaining error, called the residual. An empty residual means that the error was cancelled exactly. A nonempty residual can also be successful if it is a stabilizer, since a stabilizer preserves the encoded information. A residual that passes all checks but acts as a nontrivial logical operator is reported as a logical failure. The interface presents these outcomes separately instead of using the cleared syndrome as its only success indicator.
+The interface shows the original error, the correction, and what remains afterward. This remainder is called the residual. If nothing remains, decoding succeeds. A residual can also be a stabilizer, which leaves the logical information safe. A logical residual changes that information, even if every check gives 0. Decode names each outcome and explains it.
 
-For example, with the exact decoder, $X$ errors on Q1 and Q4 lead to a correction on Q10. The residual on Q1, Q4, and Q10 is a stabilizer, so the correction succeeds. In contrast, $X$ errors on Q1 and Q2 lead to a correction on Q3. The residual on Q1, Q2, and Q3 has a zero syndrome but is a logical error. Comparing these examples helps explain why a correction can pass the checks and still fail.
+For example, the exact decoder corrects $X$ errors on Q1 and Q4 by acting on Q10. The residual is a stabilizer, so decoding succeeds. For $X$ errors on Q1 and Q2, it acts on Q3. The residual passes all checks but changes the logical information. Figure~\ref{fig:decode-failure} shows this failure.
 
-The simulator knows the injected error so that it can display and verify the full example. The decoder selects its correction using the syndrome and its configured assumptions. Access to the original error is used for explanation and outcome verification; it is not a measurement available to a decoder on quantum hardware.
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\linewidth]{figures/decode-logical-failure.png}
+    \caption{Decode reports a logical failure even though the remaining error gives no check signals. Quiet checks alone do not prove that the logical information is safe.}
+    \label{fig:decode-failure}
+\end{figure}
 
-\subsection{Repeated Experiments and Saved Results}
-Results repeats the experiment across a list of physical error probabilities. Each sampled error is passed to both decoders before the next sample is generated. This provides a direct comparison because differences in their outcomes cannot be attributed to different sampled inputs. The interface reports logical-error rates, uncertainty intervals, and decoder timing. A logical-error rate is the number of logical failures divided by the number of completed trials.
+The simulator knows the injected error so it can explain the full outcome. On quantum hardware, that error is not directly known.
 
-The uncertainty bars use 95\% Wilson intervals~\cite{nistwilson}. They show the uncertainty associated with a finite number of trials. In particular, observing no failures does not establish that the true failure rate is zero. The interface also records how often both decoders succeed, only one succeeds, or both fail. Selected failures and disagreements can be reopened in Observe and Decode, allowing the learner to move from a summary result back to an individual example.
-
-Saved experiments include the code version, error probabilities, trial counts, seeds, decoder settings, and outcomes. JSON and CSV downloads support further inspection outside the interface. Stopping a comparison preserves completed pairs of decoder results. This keeps partial results usable without comparing different numbers of samples.
+\subsubsection*{Results}
+Results runs many trials at different error probabilities. Both decoders receive the same errors in each trial. A chart shows how often each decoder fails, with uncertainty bars. Students can open detailed values, compare decoder outcomes, and return to saved failures. They can also download JSON or CSV files. If they stop a run early, the system keeps the completed trials for both decoders.
 
 \subsection{Implementation and Model Boundaries}
 \label{sec:implementation}
@@ -110,47 +117,45 @@ The frontend uses React and TypeScript, and the backend uses Python with FastAPI
 
 Local experiments are stored in SQLite. The deployed version saves progress in Vercel Blob and runs experiments in short batches while the results page is open. Saved runs can be reopened to continue the work. The repository separates frontend components, backend calculations, decoder implementations, experiment handling, and tests.
 
-The simulation applies independent depolarizing errors to data qubits. At probability $p$, each qubit has an $X$, $Y$, or $Z$ error with probability $p/3$ each. Syndrome measurements are perfect. BP+OSD uses the \texttt{ldpc} library, version 2.4.1, with minimum-sum belief propagation, at most 30 iterations, parallel scheduling on one thread, and combination-sweep OSD of order two. Each separately decoded component uses an error probability of $2p/3$; a small positive floor is used at $p=0$. The exact decoder minimizes the two component weights independently. Neither method is presented as optimal for the full depolarizing model. Gate errors, measurement errors, and larger code families are outside the current prototype.
+Only data qubits can have errors in this simulation. Each qubit has probability $p$ of an error. When an error occurs, $X$, $Y$, and $Z$ are equally likely, so each has probability $p/3$. Check measurements are assumed to be error-free. BP+OSD uses the \texttt{ldpc} library, version 2.4.1. It runs minimum-sum belief propagation for up to 30 iterations, then uses order-two OSD if needed. It runs on one thread. The prototype does not include gate or measurement errors or larger code families.
 
 \section{Evaluation and Results}
 \subsection{Evaluation Approach}
-The evaluation examined whether the system calculates correct outcomes, completes its intended workflow, and produces repeatable experiments. It used automated tests, predefined interaction scenarios, a heuristic inspection, and a small decoder comparison. The software checks and heuristic inspection were completed on December 3, 2026, using the local working version. The decoder comparison was conducted on November 27, 2026. No participant study was conducted, so the results do not measure learning gains or student satisfaction.
+I evaluated the prototype in three ways. First, software tests checked the code, decoders, and saved results. Second, browser tests followed the steps a student would take in the interface. Third, I reviewed the interface using Nielsen's ten usability heuristics. I also ran a small experiment to compare the two decoders on the same errors.
 
-The verification passed 50 backend tests, 15 frontend tests, and six browser workflow tests. The TypeScript check, production build, and Python dependency consistency check also passed. Backend tests cover code construction, error generation, syndrome calculation, decoding, saved results, and exports. The frontend tests check interface behavior, and the browser tests exercise the interface with the actual API. These counts describe software tests, not participants or independent learning trials.
+The checks included 50 backend tests, 15 frontend tests, and eight browser scenarios. The frontend build and TypeScript check passed. These tests show that the covered features work. Proposed user study with students is of future work for the evaluation.
 
 \subsection{Correctness and Workflow Checks}
-Both decoders passed tests for all 39 nonidentity single-qubit Pauli errors: three possible errors at each of the 13 qubits. BP+OSD was checked at assumed physical error probabilities of 0, 0.05, and 0.5. Additional checks tested all 64 possible syndrome patterns for each CSS component using representative errors. These checks verify the covered cases; they do not enumerate every possible 13-qubit Pauli error.
+The backend tests checked how the code is built, how errors are generated, how checks respond, and how corrections are judged. Both decoders were tested on all 39 single-qubit $X$, $Y$, and $Z$ errors: three errors on each of 13 qubits. We also checked all 64 syndrome patterns for each check group using representative errors. BP+OSD was tested with assumed error probabilities of 0, 0.05, and 0.5. These are useful checks, but they do not cover every possible error on 13 qubits.
 
-The browser scenarios included tracing a check, switching decoders, running a comparison, downloading JSON and CSV results, and reopening a saved failure. They also checked the two correction examples described above: stabilizer-equivalent success for $X$ errors on Q1 and Q4, and logical failure for $X$ errors on Q1 and Q2. The interface displayed the expected outcomes, including zero residual syndrome signals in the logical-failure example.
+The browser tests followed the full workflow from Configure to Results. They checked manual and seeded errors, check tracing, decoder switching, result downloads, and reopening a saved failure. The examples in Section 3 were also checked. The interface showed success for $X$ errors on Q1 and Q4 and a logical failure for $X$ errors on Q1 and Q2, even though the latter had no remaining check signals.
 
-A recovery scenario temporarily interrupted requests for experiment progress. The interface displayed a connection-loss message, recovered after the interruption was removed, and exported a stopped experiment. The stopped comparison retained equal numbers of completed samples for both decoders. The workflow test also checked that the Results page did not overflow horizontally at a 390-pixel viewport width. These observations establish specific working behaviors, rather than a complete accessibility or usability assessment.
+Other scenarios checked everyday problems. Invalid experiment settings blocked Start and showed a message beside the field. After correction, the run completed. When the connection was interrupted, the interface showed a retry message. Stopping the run kept the completed trials for both decoders. A keyboard test reached Results using Tab and Enter. A narrow-screen test checked all five stages and found no horizontal page overflow. Editing an error also cleared results based on the old error.
 
-Three additional browser scenarios examined previously uncovered interactions. A keyboard-only scenario used Tab and Enter to save a setup, select a qubit, trace a check, decode, and reach Results. Invalid probability lists, including nonnumeric, out-of-range, duplicate, descending, and excessive entries, prevented submission; correcting the input allowed a one-trial run to complete. A mobile scenario checked all five stage layouts at 390 by 844 pixels, then changed the saved error to an empty pattern and verified that Observe and Decode used the revised input. These checks do not establish screen-reader accessibility or compatibility with other browsers.
-
-The backend suite also checked the deployed execution model locally: resumed batches matched an uninterrupted simulation, cancellation preserved complete pairs, a failed checkpoint write left the previous batch recoverable, and polling did not advance a run. This verifies the tested serverless logic, but does not establish live hosting availability or the durability of the deployed storage service.
+The backend tests checked that a paused batch could resume, a stopped comparison kept complete pairs, and a failed save left the earlier batch available. These checks were run locally. They do not prove that the deployed storage service will always be available. The browser checks used Chrome and do not replace testing with screen readers or other browsers.
 
 \subsection{Heuristic Evaluation Using Nielsen's Heuristics}
-An AI-assisted inspection applied Nielsen's ten usability heuristics~\cite{nielsen1994} to the five-stage workflow, saved-failure inspection, input correction, and connection recovery. Evidence came from the interface implementation, automated browser scenarios, and visual inspection of desktop Results and mobile Observe screenshots. This was a structured inspection, not an independent expert panel or a study with students. The findings identify possible usability barriers; their frequency and effect on learners were not measured.
+I inspected the five stages using Nielsen's ten usability heuristics~\cite{nielsen1994}. I used the browser scenarios, screenshots of desktop and mobile views, and the interface code. I recorded what worked, what was confusing, and what should change. This was one structured inspection, not a study with students or a panel of usability experts.
 
-Each heuristic was considered separately. A provisional priority of 0 means no issue was identified in the inspected task, 1 means minor friction, and 2 means a potentially substantial obstacle for a beginner. These judgments guide follow-up work and are not a validated usability score.
+The numbers below are simple priorities from the inspection. A 0 means no problem was found in the tasks checked, 1 means a smaller issue, and 2 means a more serious issue for a beginner.
 
 \begin{enumerate}
-    \item \textbf{Visibility of system status (0).} Named stages, saved-state labels, trial progress, and completion or stopping messages make the current state visible. Interrupted polling displayed a connection-loss alert and automatic retry. No blocking status issue was identified in these scenarios.
-    \item \textbf{Match between the system and the real world (2).} Error tools explain bit and phase flips, and Observe connects check results to labelled qubits. However, terms such as CSS, BP+OSD, stabilizer, and Wilson interval still require prior knowledge. Short definitions beside their first use would help beginners interpret the results.
-    \item \textbf{User control and freedom (1).} Back, Change errors, Erase, Stop experiment, and Return to saved results provide ways to revise or leave an action. Stopping retains completed pairs. Clear all and setup changes have no general undo history; a recoverable draft or undo action would improve recovery from accidental edits.
-    \item \textbf{Consistency and standards (0).} The stages reuse qubit numbers, Pauli labels, decoder controls, and text outcome labels. Native buttons support keyboard activation. No conflicting terminology was identified along the inspected path, although other browsers and assistive technologies were not assessed.
-    \item \textbf{Error prevention (2).} Saving gates dependent actions, edits invalidate later calculations, and invalid probability lists prevent batch submission. However, the disabled Start action is accompanied by the generic prompt ``Check probabilities and trial count.'' The interface should identify the specific invalid value or ordering rule beside the field.
-    \item \textbf{Recognition rather than recall (0).} Saved error patterns remain visible, tracing identifies a check's supporting qubits, and saved failures reopen with their settings. These features reduce the need to reconstruct an earlier example. No additional recall barrier was identified in the tested manual path.
-    \item \textbf{Flexibility and efficiency of use (1).} Manual and seeded errors, decoder switching on the same error, saved runs, and exports support repeated exploration. The keyboard scenario completed the manual path. Presets for stabilizer success and silent logical failure would reduce setup effort for common teaching examples.
-    \item \textbf{Aesthetic and minimalist design (2).} Technical details and failure examples can be collapsed, and the current interface shows at most two failures per decoder. Nevertheless, Results and mobile Observe remain long pages with several panels. A compact overview with optional detail should be evaluated for readability and discoverability.
-    \item \textbf{Help users recognize, diagnose, and recover from errors (2).} Connection alerts explain automatic retry, loading failures offer retry actions, and stopped experiments remain exportable. The generic invalid-list prompt weakens diagnosis; this is the same issue identified under error prevention, rather than a second independent defect.
-    \item \textbf{Help and documentation (2).} Stage introductions, parity explanations, residual explanations, and model assumptions provide task context. There is no searchable learner glossary or guided exercise sequence. Task-based help should show how to predict a syndrome and explain a logical failure.
+    \item \textbf{System status (0).} The stage list, save labels, progress, and completion messages show what is happening. A lost connection also produces a retry message.
+    \item \textbf{Familiar language (2).} Some technical terms were hard to understand. The interface now explains CSS beside the code checks and BP+OSD beside the decoder choice. A searchable glossary gives more definitions.
+    \item \textbf{Control and freedom (1).} Students could go back, but clearing errors had no undo. They can now undo manual error edits and restore the previous setup before saving a new one.
+    \item \textbf{Consistency (0).} The stages use the same qubit labels, error symbols, and result names. The new controls follow the same button style.
+    \item \textbf{Preventing errors (2).} Invalid inputs already blocked an experiment, but the message was too general. Each invalid field now explains what needs to be fixed.
+    \item \textbf{Recognition rather than memory (0).} Saved errors stay visible, checks show the qubits they measure, and saved failures can be reopened. Students do not have to remember an earlier pattern.
+    \item \textbf{Flexible use (1).} Common examples took several manual steps to set up. Three buttons now load a single error, stabilizer success, or logical failure.
+    \item \textbf{Simple layout (2).} On mobile, the Observe summary used to appear below twelve check cards. It now appears first. Quiet checks and detailed Results tables can be opened when needed.
+    \item \textbf{Clear error messages (2).} The new field messages name the problem and help students correct it. This is the same input issue noted under preventing errors, not a separate defect.
+    \item \textbf{Help (2).} The interface now has a searchable glossary and three short guided examples. They ask students to predict a check result and explain success or failure.
 \end{enumerate}
 
-The main follow-ups are clearer terminology help, specific validation feedback, and reduced information density. Undo and teaching presets are lower-priority improvements. These recommendations remain open; the inspection does not claim that they have been implemented or validated with learners. The evidence and remaining evaluation areas are recorded in \path{report/evaluation/heuristic-review.md}.
+The new controls were checked in the browser, including undo, example loading, glossary search, and the shorter Observe view. Across the full and targeted runs, all eight scenarios gave the expected results. The browser test runner stalled during cleanup, so it did not finish with a clean exit. The test record and screenshots are in \path{report/evaluation/heuristic-review.md}. This inspection cannot show how often students would encounter these problems or whether the changes improve learning.
 
 \subsection{Paired Decoder Experiment}
-The experiment used the $[[13,1,3]]$ code at five physical error probabilities: 0.01, 0.03, 0.05, 0.10, and 0.15. Each probability used 1,000 shared error samples with batch seed 42. Both decoders therefore processed 5,000 errors, for 10,000 decoder calls in the primary run. The noise model and decoder settings were those described in Section~\ref{sec:implementation}. An identical second run checked reproducibility and was not counted as additional independent data.
+The experiment used the $[[13,1,3]]$ code at five physical error probabilities: 0.01, 0.03, 0.05, 0.10, and 0.15. At each probability, both decoders received the same 1,000 errors. This gave 5,000 shared errors in total. Batch seed 42 made the run repeatable. A second run with the same settings checked that the results could be reproduced; it was not counted as new data.
 
 \begin{table}[htbp]
     \centering
@@ -173,27 +178,36 @@ The experiment used the $[[13,1,3]]$ code at five physical error probabilities: 
     \label{tab:decoder-results}
 \end{table}
 
-Table~\ref{tab:decoder-results} shows that the observed logical-error rates increased as the physical error probability increased. The exact decoder had equal or fewer failures at these five points. This is a descriptive result for the chosen code, settings, and sample; the intervals are not a paired test of statistical significance, and the experiment does not establish a general decoder ranking or an error threshold.
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.78\linewidth]{figures/decoder-results-plot.png}
+    \caption{Logical-error rates for the exact CSS and BP+OSD decoders. Each point uses the same 1,000 error samples for both decoders. Bars show 95\% Wilson intervals.}
+    \label{fig:decoder-results}
+\end{figure}
 
-At $p=0.05$, both decoders failed on 44 trials, but they did not fail on exactly the same errors. They both succeeded on 950 trials and both failed on 38. The exact decoder alone succeeded on six trials, and BP+OSD alone succeeded on another six. Equal failure rates therefore hid 12 different logical outcomes. This result illustrates the purpose of saving disagreements: the learner can inspect cases that a summary rate alone would not reveal.
+Figure~\ref{fig:decoder-results} shows the main pattern: the failure rate rises as errors become more likely. The two decoder lines are close for this code and these trials. Table~\ref{tab:decoder-results} gives the exact counts. The exact decoder had the same or fewer failures at each point, but this small experiment does not establish which decoder is better in general. The intervals show uncertainty in each rate; they are not a test of the difference between the decoders.
 
-The repeat run reproduced all non-timing results, including failure counts, paired outcomes, and saved examples. The experiment script, full results, decoder versions, and backend file hashes are retained with the report. The script is \texttt{report/run\_evaluation.py}, and its JSON and CSV outputs are in \texttt{report/evaluation/}. Timing was excluded from the reproducibility comparison because it depends on the machine and system load.
+At $p=0.05$, both decoders failed 44 times, but not on the same 44 errors. Both succeeded on 950 errors and both failed on 38. The exact decoder alone succeeded on six; BP+OSD alone succeeded on another six. The summary rates were equal, yet the decoders disagreed on 12 outcomes. Students can reopen such examples in Results.
+
+The repeat run gave the same failure counts, paired outcomes, and saved examples. The script and full results are in \path{report/evaluation/}. Run time was left out of the repeat comparison because it changes with the computer's workload.
 
 \subsection{What the Evaluation Supports}
-The results support the correctness of the tested calculations and the operation of the main interaction workflow. They also demonstrate how an individual failure or disagreement can add detail to an aggregate result. The heuristic inspection identifies plausible barriers to address before learner testing. It does not show whether beginners can complete tasks without help or explain the concepts more accurately after using the system. A future user study could examine those questions through short prediction tasks, explanations of unfamiliar examples, and feedback on confusing parts of the interface. Screen-reader testing, contrast and magnification checks, other browsers, live deployment recovery, and load testing remain separate evaluation tasks. The current evidence does not establish accessibility conformance, hosting reliability, or general decoder performance.
+The tests support the correctness of the cases checked and show that the main workflow works. The decoder experiment shows why it is useful to look at individual failures as well as summary rates. The heuristic inspection led to changes in help, input messages, undo, and page layout.
+
+We have not tested whether students understand quantum error correction better after using the tool. A future study could ask them to predict a check result and explain a new logical failure. Screen-reader use, other browsers, live hosting, and larger codes also need separate checks. The results here are limited to the tested code, settings, and tasks.
 
 \section{Discussion and Future Work}
 The project highlights the value of connecting a result to the steps that produced it. A zero syndrome can accompany either a successful correction or a logical failure. Similarly, two decoders can have the same failure rate while disagreeing on individual errors. The interface makes these differences available for inspection through check tracing, residual explanations, and saved examples. For an HCI learning tool, this suggests that a summary should provide a route back to a concrete example that the learner can examine.
 
 The current evaluation has limits. Automated tests verify selected calculations and interactions, but do not show whether a beginner understands the explanations or knows what to do next. The simulation also uses one small code, perfect syndrome measurements, and errors on data qubits only. The decoder experiment used one batch seed and five probabilities. Its repeat run checked reproducibility, so it did not provide new independent evidence about decoder performance.
 
-The next step is to examine how students use the explanations. A small user study could ask learners to predict a check result, explain a successful correction, and identify a logical failure in a new example. Their answers and difficulties could guide changes to the wording and feedback. Guided exercises and a short glossary would also be useful additions to explore. Larger codes and measurement errors could extend the scientific scope later, provided the interface still allows users to follow individual examples clearly.
+The next step is to examine how students use the explanations. A small user study could ask learners to predict a check result, explain a successful correction, and identify a logical failure in a new example. Their answers and difficulties could guide changes to the wording and feedback. Definitions, field-specific feedback, compact views, undo, and guided examples are now implemented. A user study could examine whether learners find and understand these features. Larger codes and measurement errors could extend the scientific scope later, provided the interface still allows users to follow individual examples clearly.
 
 \section{Conclusion}
-qLDPC CoDesign Explorer connects error injection, syndrome inspection, decoding, and results in a five-stage interface. The prototype lets learners trace checks to qubits and examine why a correction succeeds or fails. Software tests and a repeatable decoder experiment verified the tested behavior. The comparison also showed that equal failure rates can hide different logical outcomes, supporting the inclusion of saved examples alongside summary results. The project provides a working tool for exploring these relationships. Whether it improves student understanding remains an open question for future evaluation.
+qLDPC CoDesign Explorer connects error injection, syndrome inspection, decoding, and results in a five-stage interface. The prototype lets learners trace checks to qubits and examine why a correction succeeds or fails. Software tests and a repeatable decoder experiment verified the tested behavior. An evaluation using all ten Nielsen heuristics led to better help, specific input messages, compact views, undo controls, and teaching examples. Browser checks verified the added behavior. The comparison also showed that equal failure rates can hide different logical outcomes, supporting the inclusion of saved examples alongside summary results. The project provides a working tool for exploring these relationships. Whether it improves student understanding remains an open question for future evaluation.
 
 \section*{AI Usage Statement}
-I used OpenAI Codex to help organize and draft this report, inspect the project code, and prepare the evaluation script and LaTeX files. I guided the report's scope, revised parts of the text, and requested changes to the figures and explanations. With Codex assistance, source claims were checked against cited material, automated tests were run, and the decoder experiment was repeated to check reproducibility. Codex also assisted with the heuristic inspection, additional browser scenarios, and documentation of evaluation limits. The reported results come from these software checks, simulations, and inspection; no AI-generated participants, feedback, or learning results were used.
+I used OpenAI Codex during the development and evaluation of qLDPC CoDesign Explorer. It helped inspect the code, implement interface changes, and create automated checks. It also helped run and review the decoder experiment and the usability inspection.
 
 \section*{Acknowledgements}
 This project builds on the work cited in this report and the open-source libraries used in the prototype, including the \texttt{ldpc} library for BP+OSD decoding.

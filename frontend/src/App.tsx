@@ -1,3 +1,4 @@
+import { LearningHelp } from "./components/LearningHelp";
 import { BrandMark } from "./components/BrandMark";
 import { ConfigureWorkspace } from "./components/ConfigureWorkspace";
 import { DecodeWorkspace } from "./components/DecodeWorkspace";
@@ -76,6 +77,8 @@ function Workspace() {
             <h1 id="page-title">{stageCopy.title}</h1>
             <p className="intro-copy">{stageCopy.description}</p>
           </section>
+
+          <LearningHelp />
 
           {isResults && activeCode ? (
             <ResultsWorkspace code={activeCode} />

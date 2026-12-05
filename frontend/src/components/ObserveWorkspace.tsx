@@ -30,6 +30,8 @@ function CheckGroupPanel({
   selectedId?: string;
   onTrace: (check: CheckResult) => void;
 }) {
+  const [showAll, setShowAll] = useState(false);
+  const visibleChecks = showAll ? group.checks : group.checks.filter((check) => check.result);
   return (
     <section
       className="panel check-group-panel"
@@ -63,8 +65,13 @@ function CheckGroupPanel({
         </div>
       </div>
 
-      <ol className="check-result-list">
-        {group.checks.map((check) => (
+      <button type="button" className="secondary-action" aria-expanded={showAll}
+        aria-controls={`${group.matrix}-checks`} onClick={() => setShowAll(!showAll)}>
+        {showAll ? "Hide quiet" : "Show all"} {title.toLowerCase()}
+      </button>
+      {!showAll && !group.triggered_count && <p>No signals. Show all checks to inspect quiet checks too.</p>}
+      <ol id={`${group.matrix}-checks`} className="check-result-list">
+        {visibleChecks.map((check) => (
           <li className={check.result ? "check-triggered" : ""} key={check.id}>
             <div className="check-result-title">
               <strong>{check.id}</strong>
@@ -114,6 +121,72 @@ function ObservationView({
 
   return (
     <>
+      <section
+        className="panel observation-summary"
+        aria-labelledby="observation-summary-heading"
+      >
+        <div className="section-heading-row">
+          <div>
+            <p className="eyebrow">Result</p>
+            <h2 id="observation-summary-heading">Observation summary</h2>
+          </div>
+          <span className="status-badge status-ready">Complete</span>
+        </div>
+        <div className="observation-metrics">
+          <div>
+            <span>Errors</span>
+            <strong>{result.error_weight}</strong>
+          </div>
+          <div>
+            <span>X-type signals</span>
+            <strong>{result.x_checks.triggered_count}</strong>
+          </div>
+          <div>
+            <span>Z-type signals</span>
+            <strong>{result.z_checks.triggered_count}</strong>
+          </div>
+          <div>
+            <span>Total signals</span>
+            <strong>{result.total_triggered}</strong>
+          </div>
+        </div>
+        <div
+          className={`observation-meaning ${noSignal ? "meaning-neutral" : ""}`}
+        >
+          <strong>
+            {noSignal
+              ? "No checks produced a signal"
+              : "The code detected the errors"}
+          </strong>
+          <p>
+            {noSignal
+              ? result.error_weight === 0
+                ? "This is expected because no error was added."
+                : "A zero syndrome can also occur for a stabilizer or an undetectable logical error."
+              : "The syndrome shows which checks detected a problem. It does not yet choose a correction."}
+          </p>
+        </div>
+        <div className="next-stage-row">
+          <div>
+            <strong>Next: Decode</strong>
+            <p>Use this syndrome to choose and evaluate a correction.</p>
+          </div>
+          <button
+            className="primary-action"
+            onClick={() => dispatch({ type: "open-decode" })}
+            type="button"
+          >
+            Continue to Decode
+          </button>
+        </div>
+        <button
+          className="secondary-action"
+          onClick={() => dispatch({ type: "open-inject" })}
+          type="button"
+        >
+          Back to error selection
+        </button>
+      </section>
       <section
         className="panel observation-overview"
         aria-labelledby="observation-overview-heading"
@@ -196,72 +269,6 @@ function ObservationView({
         />
       </div>
 
-      <section
-        className="panel observation-summary"
-        aria-labelledby="observation-summary-heading"
-      >
-        <div className="section-heading-row">
-          <div>
-            <p className="eyebrow">Result</p>
-            <h2 id="observation-summary-heading">Observation summary</h2>
-          </div>
-          <span className="status-badge status-ready">Complete</span>
-        </div>
-        <div className="observation-metrics">
-          <div>
-            <span>Errors</span>
-            <strong>{result.error_weight}</strong>
-          </div>
-          <div>
-            <span>X-type signals</span>
-            <strong>{result.x_checks.triggered_count}</strong>
-          </div>
-          <div>
-            <span>Z-type signals</span>
-            <strong>{result.z_checks.triggered_count}</strong>
-          </div>
-          <div>
-            <span>Total signals</span>
-            <strong>{result.total_triggered}</strong>
-          </div>
-        </div>
-        <div
-          className={`observation-meaning ${noSignal ? "meaning-neutral" : ""}`}
-        >
-          <strong>
-            {noSignal
-              ? "No checks produced a signal"
-              : "The code detected the errors"}
-          </strong>
-          <p>
-            {noSignal
-              ? result.error_weight === 0
-                ? "This is expected because no error was added."
-                : "A zero syndrome can also occur for a stabilizer or an undetectable logical error."
-              : "The syndrome shows which checks detected a problem. It does not yet choose a correction."}
-          </p>
-        </div>
-        <div className="next-stage-row">
-          <div>
-            <strong>Next: Decode</strong>
-            <p>Use this syndrome to choose and evaluate a correction.</p>
-          </div>
-          <button
-            className="primary-action"
-            onClick={() => dispatch({ type: "open-decode" })}
-            type="button"
-          >
-            Continue to Decode
-          </button>
-        </div>
-        <button
-          className="secondary-action"
-          onClick={() => dispatch({ type: "open-inject" })}
-          type="button"
-        >
-          Back to error selection
-        </button>
-      </section>
       {state.experiment && (
         <button
           type="button"

@@ -1,0 +1,33 @@
+{
+  "date": "2026-12-04",
+  "method": "AI-assisted heuristic inspection; browser scenarios, source review, and visual screenshot inspection",
+  "browser_channel": "chrome",
+  "viewports": [
+    {
+      "width": 1440,
+      "height": 1000
+    },
+    {
+      "width": 390,
+      "height": 844
+    }
+  ],
+  "command": "PLAYWRIGHT_CHANNEL=chrome npm run test:e2e",
+  "browser_scenarios_passed": 6,
+  "participants": 0,
+  "application_changes_made": false,
+  "source_sha256": {
+    "frontend/e2e/workflow.spec.ts": "4081eb346521748eac0022121725d98303703a0935953c7bfe41e3072ecdafa1",
+    "frontend/src/components/ResultsWorkspace.tsx": "82d83d95c791da591f75082e121ecfdbb81e012552d0fa52e174df978cdceff4",
+    "frontend/src/components/InjectWorkspace.tsx": "53ee8d587bd481707f3363c5f08b239ee32bb726535caea53fc7c8a56ceedc09",
+    "frontend/src/components/DecodeWorkspace.tsx": "652647e41d50d081464fb54eec1420320aad3f967bc0d4e80a59ed8a75bf1c7c",
+    "frontend/src/components/WorkflowRail.tsx": "fb701c53d8e1bcaca09a5fa9d8af02e2df435acc0ac9a6e543e6241f68b6c324",
+    "frontend/src/state/configuration.tsx": "d70d1aede7acf9af019b43ff75671329d6159870c957d886d5044715a71dca8c"
+  },
+  "screenshots": [
+    "results-desktop.png",
+    "decode-desktop.png",
+    "observe-mobile.png"
+  ],
+  "runner_note": "All six scenarios reported ok. The runner then remained active without a final summary and was interrupted with Ctrl+C after several minutes; process exit code was 1. Individual scenario results passed, but a clean runner exit was not obtained."
+}

@@ -40,6 +40,7 @@ export function DecoderSelect({
     <label className="batch-field decoder-select">
       <span>{label}</span>
       <select
+        aria-label={label}
         disabled={disabled || !decoders.length}
         value={value}
         onChange={(event) => onChange(event.target.value)}
@@ -51,6 +52,7 @@ export function DecoderSelect({
           </option>
         ))}
       </select>
+      <small>CSS decodes X and Z parts separately. BP+OSD means belief propagation with ordered statistics decoding: it estimates likely errors, then searches for a correction if needed.</small>
     </label>
   );
 }

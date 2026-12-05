@@ -2759,3 +2759,15 @@ button.qubit-cell:disabled {
     grid-template-columns: 1fr;
   }
 }
+
+.learning-help { margin-bottom: 20px; }
+.learning-help summary, .technical-details summary { cursor: pointer; }
+.learning-help > label { margin-top: 16px; }
+.learning-glossary { display: grid; gap: 12px; }
+.learning-glossary dt { font-weight: 700; }
+.learning-glossary dd { margin: 4px 0 0; }
+.learning-help li { margin: 12px 0; line-height: 1.6; }
+.learning-examples { margin: 18px 0; }
+.learning-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+[aria-invalid="true"] { border-color: #a12c25; }
+.check-group-panel > button { margin: 12px 0; }

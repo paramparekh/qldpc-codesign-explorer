@@ -93,7 +93,7 @@ keep the page open to run trials, or reopen a saved run to resume it later.
 
 ## Evaluation evidence
 
-The [report source](report/qldpc_codesign_explorer_report.tex) and [rendered report](output/pdf/qldpc_codesign_explorer_report.pdf) include the paired decoder experiment and a review of all ten Nielsen heuristics in Section 4. The [heuristic inspection and evaluation coverage](report/evaluation/heuristic-review.md) distinguish verified behavior, open usability recommendations, and remaining participant, accessibility, deployment, and performance evaluations. [December 3 verification](report/evaluation/software-checks-2026-12-03.json) records 50 backend tests, 15 frontend tests, six Chrome browser scenarios, and build checks. Historical experiment outputs remain under `report/evaluation/`.
+The [report source](report/qldpc_codesign_explorer_report.tex) and [rendered report](output/pdf/qldpc_codesign_explorer_report.pdf) include the paired decoder experiment and a review of all ten Nielsen heuristics. The [inspection record](report/evaluation/heuristic-review.md) describes the interface changes and their limits. The saved experiment and software checks are under `report/evaluation/`. To rebuild the PDF, run `powershell -NoProfile -ExecutionPolicy Bypass -File report/build.ps1` from the project root; add `-Watch` to rebuild after each saved LaTeX change.
 
 ## Scientific boundary
 

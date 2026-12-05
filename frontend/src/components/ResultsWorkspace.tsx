@@ -28,12 +28,12 @@ function formatProbability(value: number) {
 function parseProbabilities(value: string): number[] {
   const parts = value
     .split(",")
-    .map((part) => part.trim())
-    .filter(Boolean);
-  if (!parts.length)
+    .map((part) => part.trim());
+  if (!value.trim())
     throw new Error("Enter at least one physical error probability.");
   if (parts.length > 25)
     throw new Error("Use no more than 25 probability points in one run.");
+  if (parts.some((part) => !part)) throw new Error("Enter a number between each comma; remove any extra commas.");
   const probabilities = parts.map(Number);
   if (probabilities.some((probability) => !Number.isFinite(probability))) {
     throw new Error("Enter probabilities as numbers separated by commas.");
@@ -84,19 +84,19 @@ function ExperimentSetup({ code }: { code: CodeDetail }) {
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
-  const preview = useMemo(() => {
-    try {
-      const probabilities = parseProbabilities(probabilityText);
-      if (!Number.isInteger(trials) || trials < 1 || trials > 100_000)
-        return null;
-      return {
-        points: probabilities.length,
-        total: probabilities.length * trials,
-      };
-    } catch {
-      return null;
-    }
-  }, [probabilityText, trials]);
+  const validation = useMemo(() => {
+    let probabilities: number[] = [];
+    let probabilityError = "";
+    try { probabilities = parseProbabilities(probabilityText); }
+    catch (failure) { probabilityError = (failure as Error).message; }
+    const trialsError = !Number.isInteger(trials) || trials < 1 || trials > 100_000
+      ? "Enter a whole number from 1 to 100,000." : "";
+    const seedError = !Number.isSafeInteger(seed) || seed < 0
+      ? "Enter a non-negative whole-number seed no greater than 9,007,199,254,740,991." : "";
+    return { probabilities, probabilityError, trialsError, seedError };
+  }, [probabilityText, trials, seed]);
+  const preview = validation.probabilityError || validation.trialsError || validation.seedError
+    ? null : { total: validation.probabilities.length * trials, points: validation.probabilities.length };
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -193,7 +193,8 @@ function ExperimentSetup({ code }: { code: CodeDetail }) {
         <label className="batch-field batch-probabilities">
           <span>Physical error probabilities</span>
           <input
-            aria-describedby="probability-help"
+            aria-describedby="probability-help probability-error"
+            aria-invalid={Boolean(validation.probabilityError)}
             disabled={submitting}
             onChange={(event) => setProbabilityText(event.target.value)}
             spellCheck={false}
@@ -203,11 +204,14 @@ function ExperimentSetup({ code }: { code: CodeDetail }) {
           <small id="probability-help">
             Enter increasing values from 0 to 0.5, separated by commas.
           </small>
+          <small id="probability-error" className="inline-error" aria-live="polite">{validation.probabilityError}</small>
         </label>
 
         <label className="batch-field">
           <span>Trials per probability</span>
           <input
+            aria-describedby="trials-error"
+            aria-invalid={Boolean(validation.trialsError)}
             max={100000}
             disabled={submitting}
             min={1}
@@ -217,11 +221,14 @@ function ExperimentSetup({ code }: { code: CodeDetail }) {
             value={Number.isNaN(trials) ? "" : trials}
           />
           <small>More trials reduce uncertainty but take longer.</small>
+          <small id="trials-error" className="inline-error" aria-live="polite">{validation.trialsError}</small>
         </label>
 
         <label className="batch-field">
           <span>Random seed</span>
           <input
+            aria-describedby="seed-error"
+            aria-invalid={Boolean(validation.seedError)}
             min={0}
             disabled={submitting}
             onChange={(event) => setSeed(event.target.valueAsNumber)}
@@ -230,6 +237,7 @@ function ExperimentSetup({ code }: { code: CodeDetail }) {
             value={Number.isNaN(seed) ? "" : seed}
           />
           <small>Use the same seed and settings to repeat this run.</small>
+          <small id="seed-error" className="inline-error" aria-live="polite">{validation.seedError}</small>
         </label>
 
         <div className="batch-run-summary" aria-live="polite">
@@ -250,7 +258,7 @@ function ExperimentSetup({ code }: { code: CodeDetail }) {
             <strong>
               {preview
                 ? `${preview.total.toLocaleString()} trials across ${preview.points} points`
-                : "Check probabilities and trial count"}
+                : "Correct the marked fields to continue"}
             </strong>
           </div>
         </div>
@@ -799,7 +807,9 @@ function ExperimentResults({ experiment }: { experiment: Experiment }) {
           ))}
           <span>Vertical bars: {confidence} interval</span>
         </div>
+        <details className="technical-details"><summary>Show result values</summary>
         <ResultsTable series={series} />
+        </details>
         <p className="scroll-hint">Swipe or scroll horizontally inside the chart and tables to see all values. Keyboard users can focus a chart or table and use the arrow keys.</p>
         <p className="scope-note">
           These are results for one 13-qubit code with perfect measurements.
@@ -899,6 +909,7 @@ function ExperimentResults({ experiment }: { experiment: Experiment }) {
             {result.comparison.decoder_name}. Different corrections can preserve
             the same logical state.
           </p>
+          <details className="technical-details"><summary>Show comparison details</summary>
           <div
             className="results-table-wrap"
             role="region"
@@ -979,6 +990,7 @@ function ExperimentResults({ experiment }: { experiment: Experiment }) {
               run.
             </p>
           )}
+          </details>
         </section>
       )}
 
